@@ -488,3 +488,36 @@ assignments:
       - 允许把同一次运行的相关输出合理拼图。检查命令、服务名、日志时间或 PID 能否同报告对应；不同系统语言、日志分行和内存显示单位均可。
       - lab11-oom.png 应有服务的失败或信号退出结果，以及同次内核 OOM 记录中的进程名和 PID。允许内核把约束和受害进程分多行显示。
       - lab11-fix.png 应能看到修复后同一服务处于 active、内存硬上限仍为 128 MiB、当前用量低于上限，且新一次运行的 oom_kill 为 0。
+  Lab12:
+    deadline: "2026-12-11T00:00:00+08:00"
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    report_template: homework/Lab12/Lab12.md
+    required_files:
+      - Lab12.md
+      - imgs/lab12-dns-fault.png
+      - imgs/lab12-probe-logs.png
+      - imgs/lab12-fix.png
+    template_metrics:
+      enabled: true
+      report_file: Lab12.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    vision_files:
+      - imgs/lab12-dns-fault.png
+      - imgs/lab12-probe-logs.png
+      - imgs/lab12-fix.png
+    review_points:
+      - 准备与基线（3.2–3.3 节）：实验记录 1 应填齐默认路由网卡名、默认网关 IP、/etc/resolv.conf 链接目标与 nameserver 127.0.0.53、故障前 resolvectl status 中默认网卡的正常 DNS Servers、ping -c 2 223.5.5.5 丢包率与结果，以及 mirrors.tuna.tsinghua.edu.cn 解析出的 IPv4 地址。问题 1 应说明 127.0.0.53 是 systemd-resolved 的本地 stub 转发入口，/etc/resolv.conf 始终指向它而不会反映后台真正的上游 DNS，因此排查上游 DNS 需使用 resolvectl status。
+      - 任务 1（4.1–4.3 节）：实验记录 2 应给出实验起点 START、resolvectl status 中上游 DNS 变为 203.0.113.1、IP 层 ping -c 2 223.5.5.5 成功（排除整机断网）、解析层 resolvectl query 与 getent hosts 失败及非 0 退出码（常见 exit=1、2 或 124），以及应用层按域名 curl 失败（exit=6 或 124）与按 IP 访问 223.5.5.5 绕过 DNS 不再报主机名解析错误的对照结果。
+      - 任务 2（5.1–5.3 节）：实验记录 3 应记录 systemd-resolved 为 active (running)、默认 journal 不逐条记录单次域名查询失败、course-dns-probe.timer 状态（active (waiting)）与 NEXT 时间、/var/log/course-dns.log 中至少两条连续 status=FAIL 的时间与 rc 值（常见 rc=124 或 1），以及 /var/log/syslog 中一条 course-dns-probe 完整原文。问题 2 应说明向无响应保留地址 203.0.113.1 发 UDP 查询无回包导致重试超时而非立即 Connection refused，并结合 5.1 与 5.3 节说明仅看服务 active 不能确认 DNS 解析可用。
+      - 任务 3（6.1–6.2 节）：实验记录 4 应记录 Grafana 时间范围、筛选失败记录的完整 LogQL（如 {job="syslog"} |= "course-dns-probe" |= "status=FAIL"）、展开日志的 job="syslog"、filename="/var/log/syslog" 与本人 host、一条真实失败日志原文，以及 5 分钟窗口统计曲线（count_over_time(... [5m])）的最新读数与对应时间。故障持续不足 5 分钟时读数低于 10 属正常，按本人实测填写即可。
+      - 任务 4（7.1–7.4 节）：实验记录 5 应记录 FIX_START、7.1 节临时切换为 223.5.5.5 后解析恢复、持久修复后 99-course-bad-dns.conf 已删除且 resolvectl status 恢复正常上游 DNS、getent hosts 解析成功，以及探针日志从 status=FAIL 变为 status=OK 及对应时间。问题 3 应说明 resolvectl dns 仅修改运行时内存状态、重启后磁盘配置片段会重新生效，且只删文件不执行 resolvectl revert、重启服务与清缓存会残留手动 DNS 或旧缓存。实验记录 6 应记录 restore.sh 的主要输出、清理后 course-dns-probe.timer 为 inactive 及恢复后的上游 DNS。
+      - 任务 5（8.1–8.3 节）：8.1 时间线表与 8.2 的 4W1R 表应填写完整并与前文实测时间、主机名、网卡名、IP 及结果对应；8.3 实验结论与监控建议应结合实测说明故障位于 DNS 解析层、靠哪两组对比测试排除了整机断网，并给出生产环境下 DNS 监控采集项及触发告警的条件。
+      - 审核范围与合理差异：网卡名、网关 IP、上游 DNS、解析出的 IPv4、主机名、时间、退出码、按 IP curl 的具体 HTTP 状态码及 5 分钟计数读数均以本人真实环境为准；不得要求复现固定计数或固定 IP。照抄讲义示例时间（如 2026-12-10T14:20:05+08:00）冒充本人结果时记为未完成。10.2 节选读（resolvectl statistics、dig、tcpdump）不要求执行、作答或截图。报告须保留模板章节结构，提交目录只含 Lab12.md 与 imgs 下的 3 张截图，不得复制 setup.sh、restore.sh、lablib.sh。
+    vision_review_points:
+      - 截图须来自学生本人环境，使用电脑截图，文字清晰可读，允许合理拼图与裁剪无关区域，不同界面语言、终端配色与主题均可；严禁手机拍屏，不得出现密码、私钥或访问令牌。命令、时间、主机名、网卡和查询结果应与报告记录一致。
+      - lab12-dns-fault.png 应能看到故障状态下的 resolvectl status（含 203.0.113.1）、IP 层 ping 223.5.5.5 成功输出，以及 resolvectl query 或 getent hosts 解析失败输出。
+      - lab12-probe-logs.png 应能看到 /var/log/course-dns.log 中的 status=FAIL 记录、course-dns-probe.timer 状态，以及 Grafana Explore 查询 course-dns-probe 日志或 5 分钟统计曲线的画面（能辨认查询语句、时间范围与结果）；允许终端与浏览器拼图。
+      - lab12-fix.png 应能看到持久修复后的 resolvectl status（已不含 203.0.113.1 并恢复正常上游 DNS）、resolvectl query 与 getent hosts 成功解析出 IPv4 地址，以及 /var/log/course-dns.log 中变成 status=OK 的记录。
